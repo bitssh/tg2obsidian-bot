@@ -1,7 +1,18 @@
 from datetime import UTC, datetime
 
-from aiogram.types import Chat, Message, MessageEntity, MessageOriginChannel, MessageOriginUser, User
+from aiogram.types import (
+    Chat,
+    Message,
+    MessageEntity,
+    MessageOriginChannel,
+    MessageOriginUser,
+    PhotoSize,
+    User,
+    Video,
+    VideoNote,
+)
 
+from tg2obsidian_bot.domain import Media
 from tg2obsidian_bot.telegram_post import post_from_message
 
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
@@ -46,3 +57,40 @@ def test_caption_entities_become_markdown():
     assert post.text == "**Read** [this](https://habr.com/a) now"
     assert post.source_url is None
     assert post.published_at == NOW
+
+
+def test_photo_keeps_the_largest_size():
+    photo = [
+        PhotoSize(file_id="small", file_unique_id="s", width=90, height=60, file_size=1000),
+        PhotoSize(file_id="large", file_unique_id="l", width=1280, height=853, file_size=90000),
+    ]
+    post = post_from_message(make_message(photo=photo))
+    assert post.text == ""
+    assert post.media == (Media("photo", "large", "image/jpeg", 90000),)
+
+
+def test_video_with_thumbnail():
+    thumbnail = PhotoSize(file_id="thumb", file_unique_id="t", width=320, height=180)
+    video = Video(
+        file_id="video",
+        file_unique_id="v",
+        width=1920,
+        height=1080,
+        duration=42,
+        mime_type="video/quicktime",
+        file_size=5_000_000,
+        thumbnail=thumbnail,
+    )
+    post = post_from_message(make_message(video=video, caption="Watch"))
+    assert post.text == "Watch"
+    assert post.media == (Media("video", "video", "video/quicktime", 5_000_000, 42, "thumb"),)
+
+
+def test_video_note_is_mp4():
+    note = VideoNote(file_id="round", file_unique_id="r", length=384, duration=9)
+    post = post_from_message(make_message(video_note=note))
+    assert post.media == (Media("video_note", "round", "video/mp4", None, 9, None),)
+
+
+def test_text_post_has_no_media():
+    assert post_from_message(make_message(text="Hello")).media == ()
