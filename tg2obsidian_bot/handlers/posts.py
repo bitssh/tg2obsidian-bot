@@ -18,7 +18,7 @@ ALBUM_SETTLE_TIME = timedelta(seconds=3)
 _SAVED = [ReactionTypeEmoji(emoji="👌")]
 
 
-@router.message(F.text | F.caption | F.photo | F.video | F.animation | F.video_note)
+@router.message(F.text | F.caption | F.rich_message | F.photo | F.video | F.animation | F.video_note)
 async def handle_post(message: Message, inbox: Inbox, tokens: TokenRepository) -> None:
     pending = await inbox.count_posts(message.chat.id)
     if pending >= MAX_PENDING_POSTS:

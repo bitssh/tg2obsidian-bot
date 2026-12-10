@@ -1,5 +1,4 @@
 from aiogram.types import (
-    Animation,
     Chat,
     Message,
     MessageOrigin,
@@ -7,49 +6,47 @@ from aiogram.types import (
     MessageOriginChat,
     MessageOriginHiddenUser,
     MessageOriginUser,
-    Video,
-    VideoNote,
 )
 
-from tg2obsidian_bot.domain import Media, MediaKind, Post
+from tg2obsidian_bot.domain import Media, Post
 from tg2obsidian_bot.markdown import obsidian_markdown
+from tg2obsidian_bot.rich_markdown import rich_message_to_markdown
+from tg2obsidian_bot.telegram_media import photo_media, video_media
 
 
 def post_from_message(message: Message) -> Post:
-    if message.text is not None:
-        text, entities = message.text, message.entities
+    if message.rich_message is not None:
+        rich = rich_message_to_markdown(message.rich_message)
+        text, media = rich.text, tuple(rich.media)
     else:
-        text, entities = message.caption or "", message.caption_entities
+        text, media = _text(message), _media(message)
 
     origin = message.forward_origin
     return Post(
-        text=obsidian_markdown.unparse(text, entities),
+        text=text,
         source_url=_source_url(origin),
         source_name=_source_name(origin),
         published_at=origin.date if origin else message.date,
-        media=_media(message),
+        media=media,
     )
+
+
+def _text(message: Message) -> str:
+    if message.text is not None:
+        return obsidian_markdown.unparse(message.text, message.entities)
+    return obsidian_markdown.unparse(message.caption or "", message.caption_entities)
 
 
 def _media(message: Message) -> tuple[Media, ...]:
     if message.photo:
-        # Telegram sends every photo in several sizes, smallest first; photos are always JPEG.
-        largest = message.photo[-1]
-        return (Media("photo", largest.file_id, "image/jpeg", largest.file_size),)
+        return (photo_media(message.photo),)
     if message.video:
-        return (_video("video", message.video),)
+        return (video_media("video", message.video),)
     if message.animation:
-        return (_video("animation", message.animation),)
+        return (video_media("animation", message.animation),)
     if message.video_note:
-        return (_video("video_note", message.video_note),)
+        return (video_media("video_note", message.video_note),)
     return ()
-
-
-def _video(kind: MediaKind, video: Video | Animation | VideoNote) -> Media:
-    # GIFs come as MP4 animations; video notes have no MIME type and are always MP4.
-    mime_type = getattr(video, "mime_type", None) or "video/mp4"
-    thumbnail = video.thumbnail.file_id if video.thumbnail else None
-    return Media(kind, video.file_id, mime_type, video.file_size, video.duration, thumbnail)
 
 
 def _source_url(origin: MessageOrigin | None) -> str | None:

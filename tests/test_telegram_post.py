@@ -7,6 +7,7 @@ from aiogram.types import (
     MessageOriginChannel,
     MessageOriginUser,
     PhotoSize,
+    RichMessage,
     User,
     Video,
     VideoNote,
@@ -94,3 +95,10 @@ def test_video_note_is_mp4():
 
 def test_text_post_has_no_media():
     assert post_from_message(make_message(text="Hello")).media == ()
+
+
+def test_forwarded_rich_message_post():
+    rich = RichMessage.model_validate({"blocks": [{"type": "heading", "text": "Long read", "size": 1}]})
+    post = post_from_message(make_message(rich_message=rich, forward_origin=channel_origin("habr_com")))
+    assert post.text == "# Long read"
+    assert post.source_url == "https://t.me/habr_com/777"

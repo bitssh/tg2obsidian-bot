@@ -3,7 +3,7 @@ from datetime import datetime
 from aiogram.utils.text_decorations import TextDecoration
 
 
-def _wrap(value: str, marker: str) -> str:
+def wrap(value: str, marker: str) -> str:
     # Telegram entities often include edge whitespace; "** text**" is not bold in Markdown.
     stripped = value.strip()
     if not stripped:
@@ -12,7 +12,7 @@ def _wrap(value: str, marker: str) -> str:
     return f"{value[:start]}{marker}{stripped}{marker}{value[start + len(stripped) :]}"
 
 
-def _quote_lines(value: str, header: str = "") -> str:
+def quote_lines(value: str, header: str = "") -> str:
     body, newline = (value[:-1], "\n") if value.endswith("\n") else (value, "")
     lines = [header] if header else []
     lines += [f"> {line}" for line in body.split("\n")]
@@ -24,13 +24,13 @@ class ObsidianMarkdown(TextDecoration):
         return f"[{value}]({link.replace(')', '%29')})"
 
     def bold(self, value: str) -> str:
-        return _wrap(value, "**")
+        return wrap(value, "**")
 
     def italic(self, value: str) -> str:
-        return _wrap(value, "*")
+        return wrap(value, "*")
 
     def strikethrough(self, value: str) -> str:
-        return _wrap(value, "~~")
+        return wrap(value, "~~")
 
     def underline(self, value: str) -> str:
         return f"<u>{value}</u>"
@@ -48,10 +48,10 @@ class ObsidianMarkdown(TextDecoration):
         return f"```{language}\n{value}\n```"
 
     def blockquote(self, value: str) -> str:
-        return _quote_lines(value)
+        return quote_lines(value)
 
     def expandable_blockquote(self, value: str) -> str:
-        return _quote_lines(value, header="> [!quote]-")
+        return quote_lines(value, header="> [!quote]-")
 
     def custom_emoji(self, value: str, custom_emoji_id: str) -> str:
         return value

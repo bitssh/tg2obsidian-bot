@@ -115,6 +115,8 @@ tg2obsidian_bot/
   telegram_post.py  Telegram Message -> Post (text, media, source link, channel)
   telegram_files.py FileSource: streams files from the Bot API
   markdown.py       Telegram entities -> Obsidian Markdown
+  rich_markdown.py  Rich Text Editor posts (block trees) -> Obsidian Markdown
+  telegram_media.py Photos and videos -> Media
   storage.py        posts, media, albums and access token hashes in SQLite (migrated with PRAGMA user_version)
   tokens.py         access token generation and hashing
   api.py            aiohttp inbox API for the Obsidian plugin
